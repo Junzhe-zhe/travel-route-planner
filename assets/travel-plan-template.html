@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{destination}} 旅行计划</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container { max-width: 920px; margin: 0 auto; padding: 20px; }
+
+        /* Hero 大图 */
+        .hero {
+            position: relative;
+            height: 320px;
+            border-radius: 18px;
+            overflow: hidden;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+        }
+        .hero img { width: 100%; height: 100%; object-fit: cover; }
+        .hero-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.7) 100%);
+            display: flex; flex-direction: column; justify-content: flex-end;
+            padding: 30px; color: white;
+        }
+        .hero-overlay h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+        .hero-overlay .subtitle { font-size: 15px; opacity: 0.95; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+        .hero-badge {
+            display: inline-block; background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px); padding: 4px 14px; border-radius: 20px;
+            font-size: 13px; margin-top: 10px; width: fit-content;
+        }
+
+        /* 通用卡片 */
+        .card {
+            background: white; border-radius: 14px; padding: 22px;
+            margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .card h3 { font-size: 18px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .card.accent-amber { border-left: 4px solid #f59e0b; }
+        .card.accent-amber h3 { color: #f59e0b; }
+        .card.accent-purple { border-left: 4px solid #8b5cf6; }
+        .card.accent-purple h3 { color: #8b5cf6; }
+        .card.accent-blue { border-left: 4px solid #3b82f6; }
+        .card.accent-blue h3 { color: #3b82f6; }
+        .card.accent-green { border-left: 4px solid #10b981; }
+        .card.accent-green h3 { color: #10b981; }
+        .card.accent-rose { border-left: 4px solid #f43f5e; }
+        .card.accent-rose h3 { color: #f43f5e; }
+
+        /* 概览统计 */
+        .overview-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+        .stat-item {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 10px; padding: 14px; text-align: center;
+        }
+        .stat-item .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+        .stat-item .value { font-size: 17px; font-weight: 700; color: #1e293b; }
+
+        /* 天气 */
+        .weather-days { display: flex; gap: 10px; flex-wrap: wrap; }
+        .weather-day {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-radius: 10px; padding: 12px 16px; text-align: center; min-width: 105px;
+            transition: transform 0.2s;
+        }
+        .weather-day:hover { transform: translateY(-2px); }
+        .weather-day .date { font-size: 12px; color: #92400e; font-weight: 600; }
+        .weather-day .temp { font-size: 16px; font-weight: 700; color: #78350f; margin: 4px 0; }
+        .weather-day .desc { font-size: 11px; color: #92400e; }
+        .weather-day .icon { font-size: 20px; }
+
+        /* 穿衣 */
+        .clothing-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+        .clothing-item {
+            background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+            border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #5b21b6;
+            border-left: 3px solid #8b5cf6;
+        }
+
+        /* 交通方案 */
+        .transport-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .transport-option {
+            border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px;
+            transition: all 0.2s;
+        }
+        .transport-option:hover { box-shadow: 0 4px 16px rgba(59,130,246,0.15); transform: translateY(-2px); }
+        .transport-option h4 { color: #1e40af; margin-bottom: 8px; font-size: 15px; }
+        .transport-option .price { font-size: 22px; font-weight: 700; color: #dc2626; margin: 6px 0; }
+        .transport-option .detail { font-size: 13px; color: #6b7280; }
+        .transport-option .pros { font-size: 12px; color: #059669; margin-top: 8px; }
+        @media (max-width: 640px) { .transport-options { grid-template-columns: 1fr; } }
+
+        /* 免费观景点 */
+        .viewpoint-item {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border-radius: 10px; padding: 14px; margin-bottom: 10px;
+            border-left: 3px solid #10b981;
+        }
+        .viewpoint-item .vp-name { font-size: 15px; font-weight: 600; color: #065f46; }
+        .viewpoint-item .vp-info { font-size: 12px; color: #4b5563; margin-top: 4px; }
+        .viewpoint-item .vp-quality { color: #d97706; font-weight: 600; }
+
+        /* 每日行程 */
+        .day-card {
+            background: white; border-radius: 14px; padding: 24px;
+            margin-bottom: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border-top: 3px solid transparent;
+            background-image: linear-gradient(white, white), linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+        .day-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid #eef2ff; }
+        .day-number {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .day-title { font-size: 18px; font-weight: 600; color: #1f2937; }
+        .day-subtitle { font-size: 13px; color: #6b7280; }
+
+        /* 全天导航 */
+        .full-route-nav {
+            display: flex; align-items: center; gap: 8px;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+        }
+        .full-route-nav a {
+            background: #10b981; color: white; padding: 6px 16px;
+            border-radius: 8px; font-size: 13px; text-decoration: none; font-weight: 500;
+            transition: all 0.2s;
+        }
+        .full-route-nav a:hover { background: #059669; box-shadow: 0 2px 8px rgba(16,185,129,0.4); }
+        .full-route-nav .label { font-size: 13px; color: #065f46; }
+
+        /* 时间轴 */
+        .timeline { position: relative; padding-left: 28px; }
+        .timeline::before { content: ''; position: absolute; left: 9px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); }
+        .timeline-item { position: relative; margin-bottom: 18px; padding-left: 16px; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -23px; top: 6px;
+            width: 14px; height: 14px; border-radius: 50%;
+            background: #667eea; border: 3px solid white; box-shadow: 0 0 0 2px #667eea;
+        }
+        .timeline-time { font-size: 13px; font-weight: 600; color: #667eea; }
+        .timeline-content { font-size: 15px; color: #374151; margin-top: 2px; font-weight: 500; }
+        .timeline-location { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+
+        /* 景点图片 */
+        .scenic-image {
+            width: 100%; height: 140px; border-radius: 10px; object-fit: cover;
+            margin-top: 8px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .scenic-image-caption { font-size: 11px; color: #9ca3af; margin-bottom: 8px; font-style: italic; }
+
+        /* 导航按钮组 */
+        .nav-buttons { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .nav-btn {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 5px 12px; border-radius: 6px; font-size: 12px;
+            text-decoration: none; font-weight: 500; transition: all 0.2s;
+        }
+        .nav-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .btn-amap { background: #02a8f3; color: white; }
+        .btn-baidu { background: #2932e1; color: white; }
+        .btn-qq { background: #12b7f5; color: white; }
+
+        /* 门票 */
+        .ticket-box {
+            background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+            border-radius: 10px; padding: 12px 14px; margin-top: 8px;
+            border: 1px solid #fed7aa;
+        }
+        .ticket-box .ticket-price { font-size: 14px; color: #9a3412; font-weight: 600; }
+        .ticket-links { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        .ticket-link {
+            display: inline-block; padding: 4px 12px; border-radius: 6px;
+            font-size: 12px; text-decoration: none; font-weight: 500;
+            transition: all 0.2s;
+        }
+        .ticket-link:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+        .link-official { background: #dc2626; color: white; }
+        .link-ctrip { background: #2577e3; color: white; }
+        .link-meituan { background: #ffc300; color: #333; }
+        .link-fliggy { background: #ff6a00; color: white; }
+        .ticket-free {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border-color: #86efac;
+        }
+        .ticket-free .ticket-price { color: #166534; }
+
+        /* 酒店比价 */
+        .hotel-compare-card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 12px; padding: 16px; margin-top: 14px;
+            border: 1px solid #bae6fd;
+        }
+        .hotel-compare-card h4 { color: #0369a1; font-size: 16px; margin-bottom: 8px; }
+        .hotel-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #475569; margin-bottom: 10px; }
+        .hotel-meta .convenience { color: #059669; font-weight: 500; }
+        .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; border-radius: 8px; overflow: hidden; }
+        .compare-table th { text-align: left; padding: 8px 10px; background: #e0f2fe; color: #075985; font-size: 12px; }
+        .compare-table td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; }
+        .compare-table .best { background: #fef3c7; font-weight: 600; }
+        .compare-table .amount { color: #dc2626; font-weight: 600; }
+        .compare-table a { color: #2563eb; text-decoration: none; }
+        .compare-table a:hover { text-decoration: underline; }
+
+        /* 物资采购清单 */
+        .supplies-card {
+            background: white; border-radius: 14px; padding: 22px;
+            margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border-left: 4px solid #f43f5e;
+        }
+        .supplies-card h3 { color: #f43f5e; margin-bottom: 16px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .supplies-section { margin-bottom: 16px; }
+        .supplies-section h4 { font-size: 14px; margin-bottom: 8px; padding: 6px 12px; border-radius: 6px; display: inline-block; }
+        .supplies-section.medicine h4 { background: #fee2e2; color: #991b1b; }
+        .supplies-section.equipment h4 { background: #dbeafe; color: #1e40af; }
+        .supplies-section.destination h4 { background: #fef3c7; color: #92400e; }
+        .supplies-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .supplies-table th { text-align: left; padding: 8px; background: #f8fafc; color: #475569; font-size: 12px; }
+        .supplies-table td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+        .supplies-table .where { color: #059669; font-weight: 500; }
+
+        /* 预算 */
+        .budget-table { width: 100%; border-collapse: collapse; }
+        .budget-table th { text-align: left; padding: 10px; background: #f0fdf4; color: #065f46; font-size: 13px; border-radius: 6px; }
+        .budget-table td { padding: 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+        .budget-table .total td { font-weight: 700; background: #f0fdf4; color: #065f46; }
+        .budget-table .amount { text-align: right; color: #dc2626; font-weight: 600; }
+
+        /* 提示 */
+        .tips-card {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-radius: 14px; padding: 22px;
+            margin-bottom: 16px; border: 1px solid #fde68a;
+        }
+        .tips-card h3 { color: #92400e; margin-bottom: 12px; font-size: 18px; }
+        .tips-card ul { padding-left: 20px; }
+        .tips-card li { font-size: 14px; color: #78350f; margin-bottom: 8px; }
+
+        /* 页脚 */
+        .footer {
+            text-align: center; padding: 20px; color: #9ca3af; font-size: 12px;
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 12px; }
+            .hero { height: 220px; }
+            .hero-overlay { padding: 20px; }
+            .hero-overlay h1 { font-size: 22px; }
+            .compare-table, .supplies-table { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Hero 大图 -->
+    <div class="hero">
+        <img src="{{hero_image_url}}" alt="{{destination}} 风景" onerror="this.src='https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=900'">
+        <div class="hero-overlay">
+            <h1>{{destination}} 旅行计划</h1>
+            <div class="subtitle">{{departure}} 出发 · {{start_date}} ~ {{end_date}} · 共 {{days}} 天</div>
+            <div class="hero-badge">{{travelers}} · 预算 ¥{{total_budget}} · {{cities}}</div>
+        </div>
+    </div>
+
+    <!-- 概览统计 -->
+    <div class="card">
+        <div class="overview-stats">
+            <div class="stat-item"><div class="label">出行天数</div><div class="value">{{days}} 天</div></div>
+            <div class="stat-item"><div class="label">出行人数</div><div class="value">{{travelers}}</div></div>
+            <div class="stat-item"><div class="label">预算总额</div><div class="value">¥{{total_budget}}</div></div>
+            <div class="stat-item"><div class="label">人均预算</div><div class="value">¥{{per_person_budget}}</div></div>
+        </div>
+    </div>
+
+    <!-- 天气 -->
+    <div class="card accent-amber">
+        <h3>🌤️ 天气概况</h3>
+        <div class="weather-days">
+            <!-- weather_days_start -->
+            <div class="weather-day">
+                <div class="icon">{{weather_icon}}</div>
+                <div class="date">{{date}}</div>
+                <div class="temp">{{high}}°/{{low}}°</div>
+                <div class="desc">{{weather_desc}}</div>
+            </div>
+            <!-- weather_days_end -->
+        </div>
+    </div>
+
+    <!-- 穿衣推荐 -->
+    <div class="card accent-purple">
+        <h3>👕 穿衣推荐</h3>
+        <div class="clothing-list">
+            <div class="clothing-item">👕 上装：{{clothing_top}}</div>
+            <div class="clothing-item">👖 下装：{{clothing_bottom}}</div>
+            <div class="clothing-item">👟 鞋子：{{clothing_shoes}}</div>
+            <div class="clothing-item">🎒 必带：{{clothing_accessories}}</div>
+        </div>
+    </div>
+
+    <!-- 交通方案 -->
+    <div class="card accent-blue">
+        <h3>🚗 出行方案对比</h3>
+        <div class="transport-options">
+            <div class="transport-option">
+                <h4>🚄 公共交通</h4>
+                <div class="price">¥{{public_transport_price}}/人</div>
+                <div class="detail">{{public_transport_detail}}</div>
+                <div class="pros">✓ 省心舒适 ✓ 准点率高</div>
+            </div>
+            <div class="transport-option">
+                <h4>🚗 自驾出行</h4>
+                <div class="price">¥{{self_drive_price}}/车</div>
+                <div class="detail">{{self_drive_detail}}</div>
+                <div class="pros">✓ 灵活自由 ✓ 适合多人</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 免费观景点 -->
+    <!-- free_viewpoints_start -->
+    <div class="card accent-green">
+        <h3>🆓 免费观景点推荐</h3>
+        <div class="viewpoint-item">
+            <div class="vp-name">{{viewpoint_name}}</div>
+            <div class="vp-info">📍 {{viewpoint_location}} · 可观：{{viewpoint_landscape}} · 观景质量：<span class="vp-quality">{{viewpoint_quality}}⭐</span></div>
+            <div class="vp-info">🚶 {{viewpoint_access}} | ⏰ 最佳时间：{{viewpoint_best_time}}</div>
+        </div>
+    </div>
+    <!-- free_viewpoints_end -->
+
+    <!-- 每日行程 -->
+    <!-- days_start -->
+    <div class="day-card">
+        <div class="day-header">
+            <div class="day-number">{{day_num}}</div>
+            <div>
+                <div class="day-title">Day {{day_num}} - {{day_title}}</div>
+                <div class="day-subtitle">{{day_date}} · {{day_city}}</div>
+            </div>
+        </div>
+
+        <!-- 全天导航 -->
+        <div class="full-route-nav">
+            <span class="label">📍 当日全程路线：</span>
+            <a href="{{full_route_amap}}" target="_blank">高德导航</a>
+            <a href="{{full_route_baidu}}" target="_blank" style="background:#2932e1;">百度导航</a>
+        </div>
+
+        <div class="timeline">
+            <!-- timeline_item_start -->
+            <div class="timeline-item">
+                <div class="timeline-time">{{time}}</div>
+                <div class="timeline-content">{{activity}}</div>
+                <div class="timeline-location">📍 {{location}}</div>
+
+                <!-- 景点图片 -->
+                <!-- scenic_image_start -->
+                <img class="scenic-image" src="{{scenic_image_url}}" alt="{{location}}" onerror="this.style.display='none'">
+                <div class="scenic-image-caption">{{scenic_image_caption}}</div>
+                <!-- scenic_image_end -->
+
+                <!-- 门票信息 -->
+                <!-- ticket_start -->
+                <div class="ticket-box">
+                    <div class="ticket-price">🎫 门票：¥{{ticket_price}}（成人）/ ¥{{ticket_discount}}（学生/老人）</div>
+                    <div style="font-size:12px;color:#9a3412;margin-top:4px;">🕐 开放时间：{{open_hours}} | {{ticket_note}}</div>
+                    <div class="ticket-links">
+                        <a href="{{ticket_official_url}}" target="_blank" class="ticket-link link-official">官方购票</a>
+                        <a href="{{ticket_ctrip_url}}" target="_blank" class="ticket-link link-ctrip">携程</a>
+                        <a href="{{ticket_meituan_url}}" target="_blank" class="ticket-link link-meituan">美团</a>
+                        <a href="{{ticket_fliggy_url}}" target="_blank" class="ticket-link link-fliggy">飞猪</a>
+                    </div>
+                </div>
+                <!-- ticket_end -->
+
+                <!-- 免费景点 -->
+                <!-- free_ticket_start -->
+                <div class="ticket-box ticket-free">
+                    <div class="ticket-price">🆓 免费</div>
+                    <div style="font-size:12px;color:#166534;margin-top:4px;">🕐 开放时间：{{open_hours}} | {{ticket_note}}</div>
+                </div>
+                <!-- free_ticket_end -->
+
+                <!-- 导航按钮 -->
+                <div class="nav-buttons">
+                    <a href="{{nav_amap}}" target="_blank" class="nav-btn btn-amap">🗺️ 高德导航</a>
+                    <a href="{{nav_baidu}}" target="_blank" class="nav-btn btn-baidu">🗺️ 百度导航</a>
+                    <a href="{{nav_qq}}" target="_blank" class="nav-btn btn-qq">🗺️ 腾讯导航</a>
+                </div>
+            </div>
+            <!-- timeline_item_end -->
+        </div>
+
+        <!-- 酒店比价 -->
+        <!-- hotel_start -->
+        <div class="hotel-compare-card">
+            <h4>🏨 推荐住宿：{{hotel_name}}</h4>
+            <div class="hotel-meta">
+                <span>⭐ {{hotel_rating}}</span>
+                <span>📍 {{hotel_location}}</span>
+                <span class="convenience">🚶 距景点 {{hotel_distance}}</span>
+            </div>
+            <table class="compare-table">
+                <thead>
+                    <tr><th>平台</th><th>价格/晚</th><th>含早</th><th>总价({{nights}}晚)</th><th>链接</th></tr>
+                </thead>
+                <tbody>
+                    <!-- hotel_price_row_start -->
+                    <tr class="{{best_class}}">
+                        <td>{{platform}}</td>
+                        <td class="amount">¥{{price_per_night}}</td>
+                        <td>{{breakfast}}</td>
+                        <td class="amount">¥{{total_price}}</td>
+                        <td><a href="{{book_url}}" target="_blank">点击查看</a></td>
+                    </tr>
+                    <!-- hotel_price_row_end -->
+                </tbody>
+            </table>
+            <div style="font-size:11px;color:#6b7280;margin-top:8px;">💡 价格按从低到高排序，黄色标记为最优选择。价格为参考价，以实际预订为准。</div>
+        </div>
+        <!-- hotel_end -->
+    </div>
+    <!-- days_end -->
+
+    <!-- 物资采购清单 -->
+    <!-- supplies_start -->
+    <div class="supplies-card">
+        <h3>🛒 出行物资采购清单</h3>
+
+        <!-- 药品类 -->
+        <div class="supplies-section medicine">
+            <h4>💊 药品类（出发地药店采购）</h4>
+            <table class="supplies-table">
+                <thead>
+                    <tr><th>物品</th><th>用途</th><th>使用场景</th><th>采购地点</th><th>参考价</th></tr>
+                </thead>
+                <tbody>
+                    <!-- medicine_row_start -->
+                    <tr>
+                        <td>{{medicine_name}}</td>
+                        <td>{{medicine_use}}</td>
+                        <td>{{medicine_scene}}</td>
+                        <td class="where">{{medicine_where}}</td>
+                        <td>{{medicine_price}}</td>
+                    </tr>
+                    <!-- medicine_row_end -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 器材类 -->
+        <div class="supplies-section equipment">
+            <h4>🎒 器材类（出发地户外店采购）</h4>
+            <table class="supplies-table">
+                <thead>
+                    <tr><th>物品</th><th>用途</th><th>使用场景</th><th>采购地点</th><th>参考价</th></tr>
+                </thead>
+                <tbody>
+                    <!-- equipment_row_start -->
+                    <tr>
+                        <td>{{equipment_name}}</td>
+                        <td>{{equipment_use}}</td>
+                        <td>{{equipment_scene}}</td>
+                        <td class="where">{{equipment_where}}</td>
+                        <td>{{equipment_price}}</td>
+                    </tr>
+                    <!-- equipment_row_end -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 目的地采购 -->
+        <div class="supplies-section destination">
+            <h4>📍 目的地采购（无法携带/应急）</h4>
+            <table class="supplies-table">
+                <thead>
+                    <tr><th>物品</th><th>用途</th><th>采购地点</th><th>备注</th></tr>
+                </thead>
+                <tbody>
+                    <!-- destination_supply_row_start -->
+                    <tr>
+                        <td>{{dest_supply_name}}</td>
+                        <td>{{dest_supply_use}}</td>
+                        <td class="where">{{dest_supply_where}}</td>
+                        <td>{{dest_supply_note}}</td>
+                    </tr>
+                    <!-- destination_supply_row_end -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <!-- supplies_end -->
+
+    <!-- 预算总览 -->
+    <div class="card accent-green">
+        <h3>💰 预算总览</h3>
+        <table class="budget-table">
+            <thead>
+                <tr><th>项目</th><th>明细</th><th class="amount">金额</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>大交通</td><td>{{transport_detail}}</td><td class="amount">¥{{transport_cost}}</td></tr>
+                <tr><td>住宿</td><td>{{hotel_nights}}晚</td><td class="amount">¥{{hotel_cost}}</td></tr>
+                <tr><td>当地交通</td><td>打车/公交</td><td class="amount">¥{{local_transport_cost}}</td></tr>
+                <tr><td>餐饮</td><td>{{days}}天</td><td class="amount">¥{{food_cost}}</td></tr>
+                <tr><td>门票景点</td><td>{{attraction_count}}个景点</td><td class="amount">¥{{ticket_cost}}</td></tr>
+                <tr><td>物资采购</td><td>药品+器材</td><td class="amount">¥{{supplies_cost}}</td></tr>
+                <tr class="total"><td>合计</td><td>人均</td><td class="amount">¥{{total_cost}}</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 提示 -->
+    <div class="tips-card">
+        <h3>⚠️ 注意事项</h3>
+        <ul>
+            <li>请提前确认景点开放时间和门票预约情况</li>
+            <li>旺季酒店和交通建议提前1-2周预订</li>
+            <li>导航链接支持手机端唤起地图APP，电脑端可在浏览器查看</li>
+            <li>酒店比价仅供参考，实际价格以平台实时为准</li>
+            <li>免费观景点信息可能随政策变化，出发前请确认</li>
+            <li>药品请在出发地药店提前采购，目的地购买价格偏高</li>
+            <li>氧气瓶等压缩气体不可带上飞机/高铁，需在目的地采购</li>
+            <li>随身携带身份证和常备药品</li>
+            <li>关注目的地实时天气预警</li>
+        </ul>
+    </div>
+
+    <div class="footer">
+        🗺️ 由旅游路线制订助手生成 · {{generated_date}}
+    </div>
+</div>
+</body>
+</html>
